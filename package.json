@@ -1,0 +1,192 @@
+# CS2 Analytics — Платформа аналитики и прогнозирования матчей Counter-Strike 2
+
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-38B2AC?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com/)
+
+## 🎯 Что это
+
+Аналитическая платформа для матчей по Counter-Strike 2. Сервис:
+
+- Собирает статистику команд и игроков
+- Анализирует более 30 факторов по 7 группам
+- Рассчитывает вероятность победы каждой команды в процентах
+- Генерирует понятное текстовое объяснение прогноза
+- Показывает анализ карт, veto, личные встречи, форму игроков
+- Имеет админ-панель для настройки весов модели
+
+⚠️ **MVP-версия** использует mock-данные (тестовые). Архитектура подготовлена для подключения реальных источников (HLTV, Liquipedia, BO3.gg).
+
+## 🚀 Быстрый старт
+
+### Требования
+- Node.js >= 18
+- npm или yarn
+
+### Установка
+
+```bash
+# Клонируйте репозиторий
+git clone https://github.com/your-username/cs2-analytics.git
+cd cs2-analytics
+
+# Установите зависимости
+npm install
+
+# Запустите dev-сервер
+npm run dev
+```
+
+Откройте **http://localhost:3000** в браузере.
+
+### Деплой на Vercel (рекомендуется)
+
+1. Загрузите репозиторий на GitHub
+2. Зайдите на [vercel.com](https://vercel.com)
+3. Нажмите **New Project** → импортируйте репозиторий
+4. Нажмите **Deploy** — готово!
+
+### Деплой на GitHub Pages
+
+```bash
+# Соберите статический сайт
+npm run build
+
+# Статические файлы будут в папке .next/standalone и .next/static
+# Для GitHub Pages используйте адаптер next export или сервис like Netlify
+```
+
+## 📋 Структура проекта
+
+```
+cs2-analytics/
+├── src/
+│   ├── app/                    # Next.js App Router (страницы)
+│   │   ├── page.tsx            # Главная страница
+│   │   ├── layout.tsx          # Общий layout
+│   │   ├── matches/            # Страница матчей
+│   │   │   ├── page.tsx
+│   │   │   └── [id]/page.tsx   # Детальная страница матча
+│   │   ├── teams/              # Страницы команд
+│   │   ├── players/            # Страницы игроков
+│   │   ├── rankings/           # Рейтинги
+│   │   ├── analytics/          # Аналитика
+│   │   ├── admin/              # Админ-панель
+│   │   ├── settings/model/     # Настройка весов
+│   │   ├── about/              # О проекте
+│   │   └── api/                # API-эндпоинты
+│   │       ├── matches/
+│   │       ├── teams/
+│   │       ├── players/
+│   │       └── predict/
+│   ├── components/             # React-компоненты
+│   │   ├── ui/                 # UI-компоненты
+│   │   └── match/              # Компоненты матчей
+│   ├── config/                 # Конфигурация модели
+│   ├── data/                   # Mock-данные
+│   ├── lib/
+│   │   ├── prediction/         # Модель прогнозирования
+│   │   ├── ai/                 # Генерация объяснений
+│   │   └── data-sources/       # Адаптеры источников (HLTV и др.)
+│   └── types/                  # TypeScript-типы
+├── public/                     # Статические файлы
+├── next.config.js              # Next.js конфиг
+├── postcss.config.mjs          # PostCSS конфиг
+├── tsconfig.json               # TypeScript конфиг
+└── package.json                # Зависимости
+```
+
+## 🧠 Модель прогнозирования
+
+### Факторы и веса (настраиваемые)
+
+| Фактор | Вес | Описание |
+|--------|-----|----------|
+| Общая сила команды | 20% | Мировой рейтинг, Elo, уровень соперников |
+| Карты и veto | 20% | Winrate на картах, частота выбора/банов |
+| Текущая форма | 15% | Последние 5-10 матчей, серии, разница раундов |
+| Индивидуальная форма | 15% | Рейтинг игроков, K/D, ADR, impact, clutch |
+| Контекст матча | 13% | LAN/Online, мотивация, усталость, замены |
+| Рыночные данные | 10% | Букмекерские коэффициенты (в разработке) |
+| История встреч | 7% | Последние матчи с учётом изменений состава |
+
+### Алгоритм
+
+1. Нормализация всех показателей в [0, 1]
+2. Расчёт score по каждой группе факторов
+3. Применение настраиваемых весов
+4. Конвертация через сигмоидальную функцию
+5. Коррекция по формату (BO1 +25% рандома, BO5 +15% для сильных)
+6. Генерация текстового объяснения
+
+## 📊 API
+
+### `GET /api/matches`
+Возвращает список всех матчей с прогнозами.
+
+### `GET /api/matches/:id`
+Возвращает детальный прогноз для конкретного матча.
+
+### `POST /api/predict`
+Принимает `teamAId`, `teamBId`, `format`, `isLan` и возвращает прогноз.
+
+Пример запроса:
+```json
+{
+  "teamAId": "navi",
+  "teamBId": "spirit",
+  "format": "BO3",
+  "isLan": true
+}
+```
+
+Пример ответа:
+```json
+{
+  "matchId": "api_manual",
+  "teamA": "Natus Vincere",
+  "teamB": "Team Spirit",
+  "prediction": {
+    "teamAWinProbability": 59,
+    "teamBWinProbability": 41,
+    "confidence": "medium",
+    "explanation": "...",
+    "mainFactors": ["...", "..."],
+    "risks": ["...", "..."],
+    "dataCompleteness": 100
+  }
+}
+```
+
+## 🎮 Данные
+
+### Команды (6 топ-команд)
+NAVI, Vitality, FaZe, Spirit, G2, MOUZ — с полными статистиками
+
+### Карты (7 активных)
+Mirage, Inferno, Nuke, Ancient, Anubis, Dust2, Train
+
+### Игроки (30)
+Полная статистика: Rating, K/D, ADR, Impact, Clutch, Opening Kills, HS%
+
+## ⚠️ Disclaimer
+
+Прогнозы на сайте являются аналитической оценкой на основе доступной статистики и открытых данных. Они не гарантируют исход матча и не являются финансовой или букмекерской рекомендацией.
+
+## 🛣️ Roadmap
+
+- [ ] Подключение реальных API (HLTV, Liquipedia)
+- [ ] PostgreSQL + Prisma ORM
+- [ ] Cron-задачи для автоматического обновления
+- [ ] Аутентификация для админки
+- [ ] Реалтайм-обновления во время матчей
+- [ ] Система комментариев
+- [ ] Мобильное приложение
+
+## 📄 License
+
+MIT
+
+---
+Сделано с ❤️ для киберспортивного сообщества CS2
